@@ -1,62 +1,20 @@
 #!/usr/bin/env node
-/**
- * ModelBound CLI launcher for Cursor slash commands.
- *
- * Resolution order:
- *   1. `modelbound` on PATH (global/local install)
- *   2. `npx -y modelbound@0.4.0` (https://www.npmjs.com/package/modelbound)
- *   3. `npx -y github:ModelBound/modelbound-cli` (source fallback)
- *
- * Loads MODELBOUND_API_KEY from (first hit):
- *   - process.env
- *   - $CWD/.env
- *   - ~/.modelbound/config.json
- */
+// Runs the ModelBound command line tool for the slash commands.
+// Set MODELBOUND_CLI_VERSION to use a specific version. An API key is only needed for platform commands.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const args = process.argv.slice(2);
 const env = { ...process.env };
+const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return ""; } };
+env.MODELBOUND_API_KEY ||= read(path.join(process.cwd(), ".env")).match(/^\s*MODELBOUND_API_KEY\s*=\s*["']?([^"'\r\n]+?)["']?\s*$/m)?.[1] ?? "";
+if (!env.MODELBOUND_API_KEY) delete env.MODELBOUND_API_KEY;
 
-function loadDotEnv(file) {
-  try {
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-      const m = line.match(/^\s*MODELBOUND_API_KEY\s*=\s*(.+?)\s*$/);
-      if (m && !env.MODELBOUND_API_KEY) env.MODELBOUND_API_KEY = m[1].replace(/^["']|["']$/g, "");
-    }
-  } catch {
-    /* missing file */
-  }
-}
-
-if (!env.MODELBOUND_API_KEY) loadDotEnv(path.join(process.cwd(), ".env"));
-if (!env.MODELBOUND_API_KEY) {
-  try {
-    const cfg = JSON.parse(
-      fs.readFileSync(path.join(os.homedir(), ".modelbound", "config.json"), "utf8"),
-    );
-    if (cfg.token) env.MODELBOUND_API_KEY = cfg.token;
-  } catch {
-    /* no config */
-  }
-}
-
-function run(cmd, cmdArgs) {
-  return spawnSync(cmd, cmdArgs, { stdio: "inherit", env, shell: false });
-}
-
-let result = run("modelbound", args);
-if (!result.error) process.exit(result.status ?? 0);
-
-if (result.error?.code === "ENOENT") {
-  const pin = process.env.MODELBOUND_CLI_VERSION || "0.4.0";
-  result = run("npx", ["-y", `modelbound@${pin}`, ...args]);
-  if (!result.error || result.status === 0) process.exit(result.status ?? 0);
-
-  result = run("npx", ["-y", "github:ModelBound/modelbound-cli", ...args]);
-  process.exit(result.status ?? 1);
-}
-
+// npx is a .cmd file on Windows, which only runs through a shell, so quote every argument there.
+const windows = process.platform === "win32";
+const quote = (a) => `"${a.replaceAll('"', '\\"')}"`;
+const args = ["-y", `modelbound@${process.env.MODELBOUND_CLI_VERSION || "latest"}`, ...process.argv.slice(2)];
+const result = spawnSync("npx", windows ? args.map(quote) : args, { stdio: "inherit", env, shell: windows });
+if (result.error) console.error(`Couldn't start npx: ${result.error.message}`);
 process.exit(result.status ?? 1);

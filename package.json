@@ -1,13 +1,13 @@
 {
   "name": "modelbound-cursor-plugin",
-  "version": "0.6.0",
-  "description": "Official ModelBound plugin for Cursor \u2014 slash commands for skill pipeline, safety checks, versions, and MCP-backed context sync.",
+  "version": "0.7.0",
+  "description": "Check agent skills and rules for unsafe commands, leaked keys and endless retries inside Cursor (now Grok Build). Free and open source.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ModelBound/modelbound-cursor-plugin.git"
   },
-  "homepage": "https://modelbound.co/connect",
+  "homepage": "https://modelbound.co/open-source",
   "publishConfig": {
     "access": "public"
   },
@@ -31,7 +31,7 @@
   "scripts": {
     "install-plugin": "node scripts/install.mjs",
     "hook": "node scripts/pre-skill-write.mjs",
-    "test": "node scripts/validate-plugin.mjs --smoke",
+    "test": "node scripts/validate-plugin.mjs --smoke && node --test test/install.test.mjs",
     "test:validate": "node scripts/validate-plugin.mjs",
     "test:e2e": "node scripts/integration/run-plugin-e2e.mjs",
     "test:e2e:full": "npm test && node scripts/integration/run-plugin-e2e.mjs --skip-validate",
@@ -51,6 +51,7 @@
     "mcp.json",
     "scripts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ]
 }

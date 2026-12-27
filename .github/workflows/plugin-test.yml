@@ -1,17 +1,25 @@
 name: plugin-test
 on:
   pull_request:
-  push:
-    branches: [main]
-
+  workflow_call:
+permissions:
+  contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ["20", "22"]
+        # One Mac is enough: they queue for a long time.
+        exclude:
+          - { os: macos-latest, node: "20" }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm run test:e2e:full
-        env:
-          MODELBOUND_API_KEY: ${{ secrets.MODELBOUND_API_KEY }}
+          node-version: ${{ matrix.node }}
+      - run: npm --version
+      - run: npm test
+      - run: npm run test:e2e

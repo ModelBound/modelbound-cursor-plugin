@@ -1,15 +1,15 @@
 {
   "name": "modelbound-skill-health-lens",
   "displayName": "ModelBound Skill Health Lens",
-  "version": "0.6.0",
-  "description": "Audit Agent Skills for safety issues, token budget, duplicates, and tool-surface risk. Run the Skill Development Pipeline and manage versions without leaving Cursor.",
+  "version": "0.7.0",
+  "description": "Check agent skills and rules for unsafe commands, leaked keys and endless retries inside Cursor (now Grok Build). Free and open source.",
   "author": {
     "name": "ModelBound",
     "email": "hello@modelbound.co",
     "url": "https://modelbound.co"
   },
   "license": "MIT",
-  "homepage": "https://modelbound.co",
+  "homepage": "https://modelbound.co/open-source",
   "repository": {
     "type": "git",
     "url": "https://github.com/ModelBound/modelbound-cursor-plugin"
