@@ -35,7 +35,29 @@ fs.mkdirSync(path.dirname(hookDst), { recursive: true });
 fs.copyFileSync(path.join(pkgRoot, "scripts", "pre-skill-write.mjs"), hookDst);
 fs.copyFileSync(path.join(pkgRoot, "scripts", "mb.mjs"), path.join(target, ".modelbound", "mb.mjs"));
 
-// 3. Wire pre-commit
+// 3. Back up skill files before the agent edits them, keeping any hooks the project already has
+fs.copyFileSync(path.join(pkgRoot, "scripts", "pre-edit-backup.mjs"), path.join(target, ".modelbound", "pre-edit-backup.mjs"));
+{
+  const file = path.join(target, ".cursor", "hooks.json");
+  const ours = { command: "node .modelbound/pre-edit-backup.mjs", matcher: "Write", timeout: 15 };
+  let config = { version: 1, hooks: {} };
+  let readable = true;
+  if (fs.existsSync(file)) {
+    try { config = JSON.parse(fs.readFileSync(file, "utf8")); } catch { readable = false; }
+  }
+  if (!readable) {
+    console.log("! .cursor/hooks.json isn't valid JSON, so backups before edits were not added.");
+  } else {
+    config.version ??= 1;
+    config.hooks ??= {};
+    config.hooks.preToolUse ??= [];
+    if (!config.hooks.preToolUse.some((h) => h.command === ours.command)) config.hooks.preToolUse.push(ours);
+    fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+    console.log("✓ Skill files are backed up before the agent edits them.");
+  }
+}
+
+// 4. Wire pre-commit
 const huskyDir = path.join(target, ".husky");
 const gitHooks = path.join(target, ".git", "hooks");
 const hookCmd = "node .modelbound/pre-skill-write.mjs\n";
@@ -65,4 +87,4 @@ if (fs.existsSync(huskyDir)) {
 }
 
 // eslint-disable-next-line no-console
-console.log("✓ Installed ModelBound Cursor plugin into " + target);
+console.log("✓ Installed. Reload the editor, then type /mb-flight-check in chat. No account needed.");

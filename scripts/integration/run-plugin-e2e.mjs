@@ -17,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const CURSOR_CMD = path.join(ROOT, ".cursor", "commands");
 const MB = path.join(ROOT, "scripts", "mb.mjs");
-const CLI_PIN = process.env.PLUGIN_E2E_CLI_VERSION || "0.4.0";
+const CLI_PIN = process.env.PLUGIN_E2E_CLI_VERSION || "latest";
 const skipValidate = process.argv.includes("--skip-validate");
 
 function loadApiKey() {
@@ -148,10 +148,10 @@ function phaseHooks() {
   console.log("\nPhase 3 · hooks + backup script\n");
   const hooksPath = path.join(ROOT, "hooks/hooks.json");
   const hooks = JSON.parse(fs.readFileSync(hooksPath, "utf8"));
-  if (!hooks.hooks?.beforeFileEdit?.length) fail("beforeFileEdit hooks", "");
-  else ok("beforeFileEdit hooks configured");
+  if (!hooks.hooks?.preToolUse?.length) fail("preToolUse hook", "");
+  else ok("preToolUse hook configured");
 
-  for (const rel of ["scripts/backup-skill.sh", "scripts/touch-skill.sh", "scripts/pre-skill-write.mjs", "scripts/mb.mjs"]) {
+  for (const rel of ["scripts/pre-edit-backup.mjs", "scripts/pre-skill-write.mjs", "scripts/mb.mjs"]) {
     if (!fs.existsSync(path.join(ROOT, rel))) fail(`missing ${rel}`, "");
     else ok(rel);
   }
@@ -161,21 +161,14 @@ function phaseHooks() {
   fs.mkdirSync(path.dirname(skillPath), { recursive: true });
   fs.writeFileSync(skillPath, "---\nname: e2e\ndescription: fixture\n---\n\n# E2E\n");
 
-  const backupSh = path.join(ROOT, "scripts/backup-skill.sh");
-  const br = spawnSync(backupSh, [], {
-    cwd: fixture,
-    env: { ...process.env, CURSOR_HOOK_FILE_PATH: skillPath },
+  const br = spawnSync(process.execPath, [path.join(ROOT, "scripts/pre-edit-backup.mjs")], {
     encoding: "utf8",
+    input: JSON.stringify({ hook_event_name: "preToolUse", tool_name: "Write", tool_input: { file_path: skillPath }, workspace_roots: [fixture] }),
   });
-  if (br.status !== 0) fail("backup-skill.sh", br.stderr || br.stdout);
-  else {
-    const backups = path.join(fixture, ".mb-backup");
-    if (!fs.existsSync(backups) || fs.readdirSync(backups).length === 0) {
-      fail("backup-skill.sh wrote .mb-backup/", "");
-    } else {
-      ok("backup-skill.sh creates .mb-backup/");
-    }
-  }
+  const backups = path.join(fixture, ".modelbound", "backups");
+  if (br.stdout !== '{"permission":"allow"}') fail("the backup hook answers the editor", br.stdout + br.stderr);
+  else if (!fs.existsSync(backups) || !fs.readdirSync(backups).length) fail("a skill file is backed up before an edit", br.stderr);
+  else ok("a skill file is backed up before an edit");
 }
 
 function phaseOfflineMb() {

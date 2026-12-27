@@ -7,7 +7,7 @@ Record the outcome of using a skill. Run this once the task that used the skill
 is finished — it is how skills get corrected.
 
 ```bash
-mb report "$1" --verdict "$2" ${3:+--note "$3"}
+node .modelbound/mb.mjs report "$1" --verdict "$2" ${3:+--note "$3"}
 ```
 
 Verdicts: worked | partial | failed.

@@ -39,6 +39,8 @@ if (!fs.existsSync(cursorCmd)) {
   else ok(`${mbCommands.length} mb-* slash command files`);
 
   for (const name of [
+    "mb-flight-check.md",
+    "mb-profile.md",
     "mb-report.md",
     "mb-reliability.md",
     "mb-harness.md",
@@ -54,17 +56,13 @@ if (!fs.existsSync(cursorCmd)) {
 }
 
 const hooks = JSON.parse(fs.readFileSync(path.join(root, "hooks/hooks.json"), "utf8"));
-if (!hooks.hooks?.beforeFileEdit?.length || !hooks.hooks?.afterFileEdit?.length) {
-  bad("hooks.json must define beforeFileEdit and afterFileEdit");
-} else {
-  ok("hooks.json before/after file edit");
-}
+// Events the editor sends, from cursor.com/docs/hooks. An unknown name is silently never run.
+const EVENTS = ["sessionStart", "sessionEnd", "preToolUse", "postToolUse", "beforeShellExecution", "afterFileEdit", "beforeReadFile", "stop"];
+if (hooks.version !== 1 || !hooks.hooks?.preToolUse?.length) bad("hooks.json needs version 1 and a preToolUse hook");
+else ok("hooks.json format");
+for (const event of Object.keys(hooks.hooks ?? {})) if (!EVENTS.includes(event)) bad(`unknown hook event ${event}`);
 
 if (smoke) {
-  for (const rel of ["scripts/backup-skill.sh", "scripts/touch-skill.sh"]) {
-    if (!fs.existsSync(path.join(root, rel))) bad(`missing ${rel}`);
-    else ok(rel);
-  }
   const mbHelp = spawnSync(process.execPath, [path.join(root, "scripts/mb.mjs"), "--help"], {
     encoding: "utf8",
     env: { ...process.env, PATH: process.env.PATH },

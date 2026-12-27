@@ -6,4 +6,4 @@ npx -y modelbound@latest scan "<folder>"
 ```
 
 Summarize in three lines: total tokens loaded, the heaviest skill and its share, and each blocking finding with its one-line fix.
-Offer to slim the heaviest skill or fix blocking findings. To profile real runs, point the user to https://modelbound.co/connect.
+Offer to slim the heaviest skill or fix blocking findings.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+### Fixed
+- `/mb-flight-check` is included when you install into a project. It was missing.
+- Backups before edits now run. They were set up for an event the editor doesn't send.
+- Commands use the current command line tool instead of an old fixed version, and work on Windows.
+
+### Added
+- `/mb-harness <file>` works offline with no account, and `/mb-profile` lists skills by size.
+- Installing keeps the hooks your project already has.
+- Install tests on macOS, Windows and Linux.
+
 ## 0.5.0 — 2026-10-13
 
 ### Added

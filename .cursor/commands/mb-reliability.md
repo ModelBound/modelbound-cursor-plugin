@@ -4,7 +4,7 @@ argument-hint: [days]
 ---
 
 ```bash
-mb reliability --days "${1:-30}"
+node .modelbound/mb.mjs reliability --days "${1:-30}"
 ```
 
 Shows per-skill reliability (worked ÷ reported) over the window, with failure
